@@ -1,0 +1,37 @@
+services:
+  ros2_sim_gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.ros2
+    environment:
+      - MUJOCO_GL=osmesa
+      - GRPC_HOST=0.0.0.0
+      - GRPC_PORT=50051
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - VLM_PROVIDER=${VLM_PROVIDER:-offline}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    ports:
+      - "50051:50051"
+      - "8000:8000"
+    command: ["bash", "-lc", "source /opt/ros/jazzy/setup.bash && python3 -m fleet_guard.run_all"]
+
+  ros2_safety_guard:
+    build:
+      context: .
+      dockerfile: Dockerfile.ros2
+    depends_on:
+      - ros2_sim_gateway
+    command: ["bash", "-lc", "source /opt/ros/jazzy/setup.bash && python3 -m fleet_guard.safety_guard.ros2_node"]
+
+  web_dashboard:
+    image: node:22-alpine
+    working_dir: /web
+    volumes:
+      - ./web_dashboard:/web
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE=http://localhost:8000
+    command: ["sh", "-c", "npm install && npm run dev -- --host 0.0.0.0"]

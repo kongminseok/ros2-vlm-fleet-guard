@@ -1,0 +1,72 @@
+policy_version: "safety-policy-v1.0"
+
+world:
+  width_m: 14.0
+  height_m: 10.0
+
+zones:
+  Dock:
+    center: [1.8, 5.0]
+    bounds: [0.6, 3.5, 3.0, 6.5]
+    description: "Departure and cargo loading bay"
+  Charging:
+    center: [1.8, 1.5]
+    bounds: [0.6, 0.5, 3.0, 2.5]
+    description: "Autonomous charging station"
+  Aisle-A:
+    center: [7.0, 7.8]
+    entry: [4.5, 7.8]
+    exit: [9.8, 7.8]
+    bounds: [4.2, 6.6, 9.8, 9.0]
+    description: "Primary north transport corridor"
+  Aisle-B:
+    center: [7.0, 2.2]
+    entry: [4.5, 2.2]
+    exit: [9.8, 2.2]
+    bounds: [4.2, 1.0, 9.8, 3.4]
+    description: "Secondary south detour corridor"
+  Zone-B:
+    center: [12.2, 5.0]
+    bounds: [11.0, 3.5, 13.4, 6.5]
+    description: "Destination delivery bay"
+
+restricted_zones:
+  - name: "Restricted-Zone"
+    description: "High-voltage forklift-only danger zone (strictly forbidden for autonomous fleet)"
+    polygon:
+      - [5.0, 3.8]
+      - [9.0, 3.8]
+      - [9.0, 6.2]
+      - [5.0, 6.2]
+
+obstacle_slots:
+  Aisle-A: [6.8, 7.8]
+  Aisle-B: [6.8, 2.2]
+
+robots:
+  amr_01:
+    robot_type: "cargo_amr"
+    v_max: 0.8
+    omega_max: 1.5
+    min_lidar_safe_m: 0.95
+    low_battery_threshold_pct: 20.0
+    battery_drain_per_meter: 0.6
+    can_carry_cargo: true
+    has_hd_inspection_cam: false
+    spawn_x: 1.5
+    spawn_y: 4.2
+    spawn_yaw: 0.0
+    body_radius_m: 0.34
+  patrol_01:
+    robot_type: "inspection_patrol"
+    v_max: 1.4
+    omega_max: 2.2
+    min_lidar_safe_m: 0.70
+    low_battery_threshold_pct: 15.0
+    battery_drain_per_meter: 0.4
+    can_carry_cargo: false
+    has_hd_inspection_cam: true
+    spawn_x: 1.5
+    spawn_y: 5.8
+    spawn_yaw: 0.0
+    body_radius_m: 0.22

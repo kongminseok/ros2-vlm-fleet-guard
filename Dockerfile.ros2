@@ -1,0 +1,34 @@
+FROM ros:jazzy-ros-base
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    MUJOCO_GL=osmesa \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-pip \
+    python3-venv \
+    libosmesa6 \
+    libgl1 \
+    libglib2.0-0 \
+    ros-jazzy-geometry-msgs \
+    ros-jazzy-nav-msgs \
+    ros-jazzy-sensor-msgs \
+    ros-jazzy-std-msgs \
+    ros-jazzy-std-srvs \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY pyproject.toml ./
+COPY proto ./proto
+COPY src ./src
+COPY eval ./eval
+COPY tests ./tests
+
+RUN pip install --no-cache-dir --break-system-packages -e ".[dev]" \
+    && python3 -m grpc_tools.protoc \
+       -I proto \
+       --python_out=src/fleet_guard/gateway/generated \
+       --grpc_python_out=src/fleet_guard/gateway/generated \
+       proto/fleet_control.proto
+
+CMD ["bash", "-lc", "source /opt/ros/jazzy/setup.bash && python3 -m fleet_guard.safety_guard.ros2_node"]

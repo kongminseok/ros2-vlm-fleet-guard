@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+      - name: Install system OSMesa for headless MuJoCo rendering
+        run: sudo apt-get update && sudo apt-get install -y libosmesa6 libgl1
+      - name: Install Python 3.12 dependencies
+        run: uv sync --python 3.12 --extra dev
+      - name: Compile protobuf stubs
+        run: uv run python scripts/compile_proto.py
+      - name: Run pytest suite
+        env:
+          MUJOCO_GL: osmesa
+        run: uv run pytest -v tests/
+      - name: Run 12-scenario ablation benchmark
+        env:
+          MUJOCO_GL: osmesa
+        run: uv run python eval/run_benchmark.py --mode offline --output eval/results/benchmark_report.md
+
+  dashboard-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web_dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci || npm install
+      - run: npm run typecheck && npm run build

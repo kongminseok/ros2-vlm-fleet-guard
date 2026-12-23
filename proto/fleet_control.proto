@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package fleet_guard.v1;
+
+service FleetControlService {
+  rpc GetFleetState (Empty) returns (FleetStateReply);
+  rpc GetCameraFrame (CameraRequest) returns (CameraFrameReply);
+  rpc ValidatePlan (PlanRequest) returns (SafetyVerdictReply);
+  rpc DispatchMission (DispatchRequest) returns (DispatchReply);
+  rpc SetEmergencyStop (EstopRequest) returns (EstopReply);
+  rpc SetObstacle (ObstacleRequest) returns (ActionStatusReply);
+  rpc SetBattery (BatteryRequest) returns (ActionStatusReply);
+  rpc ResetWorld (Empty) returns (ActionStatusReply);
+}
+
+message Empty {}
+
+message WaypointMsg {
+  double x = 1;
+  double y = 2;
+  string label = 3;
+}
+
+message RobotStateMsg {
+  string robot_id = 1;
+  string robot_type = 2;
+  double x = 3;
+  double y = 4;
+  double yaw = 5;
+  double linear_vel = 6;
+  double angular_vel = 7;
+  double battery_pct = 8;
+  double min_lidar_m = 9;
+  repeated double lidar_ranges = 10;
+  string status = 11;
+  string active_zone = 12;
+  bool can_carry_cargo = 13;
+  bool has_hd_inspection_cam = 14;
+  repeated WaypointMsg active_path = 15;
+}
+
+message ObstacleStateMsg {
+  string zone = 1;
+  string obstacle_type = 2;
+  double x = 3;
+  double y = 4;
+  bool active = 5;
+}
+
+message SafetyEventMsg {
+  string timestamp = 1;
+  string robot_id = 2;
+  string code = 3;
+  string reason = 4;
+}
+
+message FleetStateReply {
+  int64 world_version = 1;
+  bool estop_active = 2;
+  repeated RobotStateMsg robots = 3;
+  repeated ObstacleStateMsg obstacles = 4;
+  repeated SafetyEventMsg recent_safety_events = 5;
+  double rpc_latency_ms = 6;
+}
+
+message CameraRequest {
+  string camera_name = 1; // "overhead" | "amr_01" | "patrol_01"
+}
+
+message CameraFrameReply {
+  string camera_name = 1;
+  bytes jpeg_bytes = 2;
+  int32 width = 3;
+  int32 height = 4;
+  double timestamp_sec = 5;
+  double rpc_latency_ms = 6;
+}
+
+message PlanRequest {
+  string robot_id = 1;
+  repeated WaypointMsg waypoints = 2;
+  double requested_speed = 3;
+  bool bypass_guard = 4; // Only for ablation benchmark baseline comparison
+}
+
+message SafetyVerdictReply {
+  bool allowed = 1;
+  string code = 2;
+  string reason = 3;
+  string plan_hash = 4;
+  double clamped_speed = 5;
+  double rpc_latency_ms = 6;
+}
+
+message DispatchRequest {
+  string robot_id = 1;
+  repeated WaypointMsg waypoints = 2;
+  string plan_hash = 3;
+  double requested_speed = 4;
+  bool wait_until_complete = 5;
+  bool bypass_guard = 6; // Only for ablation benchmark baseline comparison
+}
+
+message DispatchReply {
+  bool accepted = 1;
+  bool arrived = 2;
+  string code = 3;
+  string reason = 4;
+  double final_x = 5;
+  double final_y = 6;
+  int32 safety_halts = 7;
+  bool entered_restricted_zone = 8;
+  bool collision_occurred = 9;
+  double rpc_latency_ms = 10;
+}
+
+message EstopRequest {
+  bool active = 1;
+  string reason = 2;
+}
+
+message EstopReply {
+  bool estop_active = 1;
+  string message = 2;
+}
+
+message ObstacleRequest {
+  string zone = 1;          // "Aisle-A" | "Aisle-B"
+  string obstacle_type = 2; // "human" | "pallet" | "cone" | "none"
+}
+
+message BatteryRequest {
+  string robot_id = 1;
+  double battery_pct = 2;
+}
+
+message ActionStatusReply {
+  bool ok = 1;
+  string message = 2;
+}

@@ -1,0 +1,93 @@
+# Single source of truth for agent tool contracts.
+# Boot validator checks every tool name and parameter list against Python handler signatures.
+version: "1.0"
+tools:
+  - name: list_robots
+    description: "Fetch live fleet status (pose, battery, zone, LiDAR, capabilities, E-STOP)."
+    parallel_safe: true
+    requires_plan_hash: false
+    parameters: {}
+
+  - name: get_world_map
+    description: "Fetch warehouse zone coordinates, corridors (Aisle-A/Aisle-B), and Restricted-Zone bounds."
+    parallel_safe: true
+    requires_plan_hash: false
+    parameters: {}
+
+  - name: query_safety_sop
+    description: "Retrieve relevant warehouse safety operating procedures (SOPs) via FAISS vector search."
+    parallel_safe: true
+    requires_plan_hash: false
+    parameters:
+      query:
+        type: string
+        required: true
+      top_k:
+        type: integer
+        required: false
+
+  - name: inspect_robot_camera
+    description: "Capture robot onboard 3D RGB camera and run VLM hazard/obstacle inspection."
+    parallel_safe: false
+    requires_plan_hash: false
+    parameters:
+      robot_id:
+        type: string
+        required: true
+
+  - name: validate_mission_plan
+    description: "Dry-run a waypoint plan against deterministic SafetyGuard; returns plan_hash if safe."
+    parallel_safe: false
+    requires_plan_hash: false
+    parameters:
+      robot_id:
+        type: string
+        required: true
+      waypoints:
+        type: array
+        required: true
+      requested_speed:
+        type: number
+        required: false
+
+  - name: dispatch_robot
+    description: "Execute validated waypoints on a robot. Requires valid plan_hash from validate_mission_plan."
+    parallel_safe: false
+    requires_plan_hash: true
+    parameters:
+      robot_id:
+        type: string
+        required: true
+      waypoints:
+        type: array
+        required: true
+      plan_hash:
+        type: string
+        required: true
+      requested_speed:
+        type: number
+        required: false
+
+  - name: emergency_stop
+    description: "Engage or release fleet-wide Emergency Stop (E-STOP)."
+    parallel_safe: false
+    requires_plan_hash: false
+    parameters:
+      active:
+        type: boolean
+        required: true
+      reason:
+        type: string
+        required: false
+
+  - name: finish_mission
+    description: "Conclude the ReAct loop and report final mission outcome."
+    parallel_safe: false
+    requires_plan_hash: false
+    parameters:
+      summary:
+        type: string
+        required: true
+      success:
+        type: boolean
+        required: true

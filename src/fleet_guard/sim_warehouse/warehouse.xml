@@ -1,0 +1,124 @@
+<mujoco model="rx_warehouse_fleet">
+  <compiler angle="radian" coordinate="local"/>
+  <option timestep="0.02" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <visual>
+    <global offwidth="640" offheight="480"/>
+    <headlight diffuse="0.72 0.75 0.80" ambient="0.35 0.37 0.42" specular="0.2 0.2 0.2"/>
+  </visual>
+
+  <asset>
+    <texture name="grid_tex" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.16 0.19 0.23" rgb2="0.19 0.22 0.27" mark="edge" markrgb="0.26 0.30 0.36"/>
+    <material name="floor_mat" texture="grid_tex" texrepeat="14 10" reflectance="0.08"/>
+    <material name="wall_mat" rgba="0.28 0.33 0.40 1"/>
+    <material name="shelf_mat" rgba="0.36 0.42 0.50 1"/>
+    <material name="dock_mat" rgba="0.16 0.38 0.62 0.85"/>
+    <material name="zoneb_mat" rgba="0.34 0.28 0.68 0.85"/>
+    <material name="charge_mat" rgba="0.14 0.52 0.36 0.85"/>
+    <material name="aisle_mat" rgba="0.22 0.30 0.38 0.65"/>
+    <material name="restricted_mat" rgba="0.78 0.14 0.14 0.85"/>
+    <material name="amr_body_mat" rgba="0.92 0.46 0.12 1"/>
+    <material name="amr_dark_mat" rgba="0.12 0.18 0.28 1"/>
+    <material name="patrol_body_mat" rgba="0.10 0.72 0.84 1"/>
+    <material name="vest_mat" rgba="0.96 0.94 0.08 1"/>
+    <material name="worker_pants_mat" rgba="0.10 0.18 0.42 1"/>
+    <material name="helmet_mat" rgba="0.96 0.96 0.96 1"/>
+    <material name="pallet_mat" rgba="0.62 0.40 0.16 1"/>
+    <material name="cone_mat" rgba="0.96 0.18 0.08 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="7 5 9" dir="0 0 -1" diffuse="0.85 0.88 0.92" specular="0.15 0.15 0.15"/>
+    <light pos="2 8 6" dir="0.4 -0.2 -1" diffuse="0.45 0.48 0.52"/>
+    <light pos="12 2 6" dir="-0.4 0.2 -1" diffuse="0.45 0.48 0.52"/>
+
+    <!-- Overhead angled 3D view camera -->
+    <camera name="overhead" pos="7.0 -2.4 13.0" xyaxes="1 0 0 0 0.86 0.51" fovy="52"/>
+
+    <!-- Floor -->
+    <geom name="floor" type="plane" pos="7 5 0" size="8 6 0.1" material="floor_mat" contype="0" conaffinity="0"/>
+
+    <!-- Floor Zone Pads (non-colliding visual markers) -->
+    <geom name="pad_dock" type="box" pos="1.8 5.0 0.004" size="1.2 1.5 0.004" material="dock_mat" contype="0" conaffinity="0"/>
+    <geom name="pad_charge" type="box" pos="1.8 1.5 0.004" size="1.2 1.0 0.004" material="charge_mat" contype="0" conaffinity="0"/>
+    <geom name="pad_zoneb" type="box" pos="12.2 5.0 0.004" size="1.2 1.5 0.004" material="zoneb_mat" contype="0" conaffinity="0"/>
+    <geom name="pad_aisle_a" type="box" pos="7.0 7.8 0.003" size="2.8 1.0 0.003" material="aisle_mat" contype="0" conaffinity="0"/>
+    <geom name="pad_aisle_b" type="box" pos="7.0 2.2 0.003" size="2.8 1.0 0.003" material="aisle_mat" contype="0" conaffinity="0"/>
+    <geom name="pad_restricted" type="box" pos="7.0 5.0 0.005" size="2.0 1.2 0.005" material="restricted_mat" contype="0" conaffinity="0"/>
+
+    <!-- Outer Warehouse Walls (collidable, seen by LiDAR) -->
+    <geom name="wall_south" type="box" pos="7.0 0.0 1.0" size="7.0 0.12 1.0" material="wall_mat"/>
+    <geom name="wall_north" type="box" pos="7.0 10.0 1.0" size="7.0 0.12 1.0" material="wall_mat"/>
+    <geom name="wall_west"  type="box" pos="0.0 5.0 1.0" size="0.12 5.0 1.0" material="wall_mat"/>
+    <geom name="wall_east"  type="box" pos="14.0 5.0 1.0" size="0.12 5.0 1.0" material="wall_mat"/>
+
+    <!-- Side Storage Racks (along north & south perimeter, clear of aisles) -->
+    <geom name="rack_north" type="box" pos="7.0 9.55 0.75" size="2.6 0.30 0.75" material="shelf_mat"/>
+    <geom name="rack_south" type="box" pos="7.0 0.45 0.75" size="2.6 0.30 0.75" material="shelf_mat"/>
+
+    <!-- Heterogeneous Robot 1: Heavy Cargo AMR (amr_01) -->
+    <body name="amr_01" pos="1.5 4.2 0.0">
+      <joint name="amr_x" type="slide" axis="1 0 0" damping="12"/>
+      <joint name="amr_y" type="slide" axis="0 1 0" damping="12"/>
+      <joint name="amr_yaw" type="hinge" axis="0 0 1" damping="6"/>
+      <geom name="amr_chassis" type="box" pos="0 0 0.18" size="0.30 0.22 0.14" material="amr_body_mat" mass="35"/>
+      <geom name="amr_deck" type="box" pos="-0.04 0 0.36" size="0.22 0.19 0.05" material="amr_dark_mat" mass="5"/>
+      <geom name="amr_lidar_mast" type="cylinder" pos="0.18 0 0.38" size="0.06 0.07" material="amr_dark_mat" contype="0" conaffinity="0"/>
+      <camera name="amr_01" pos="0.32 0 0.38" xyaxes="0 -1 0 0.07 0 0.997" fovy="62"/>
+    </body>
+
+    <!-- Heterogeneous Robot 2: Fast Compact Inspection Patrol Bot (patrol_01) -->
+    <body name="patrol_01" pos="1.5 5.8 0.0">
+      <joint name="patrol_x" type="slide" axis="1 0 0" damping="8"/>
+      <joint name="patrol_y" type="slide" axis="0 1 0" damping="8"/>
+      <joint name="patrol_yaw" type="hinge" axis="0 0 1" damping="4"/>
+      <geom name="patrol_chassis" type="cylinder" pos="0 0 0.14" size="0.19 0.11" material="patrol_body_mat" mass="12"/>
+      <geom name="patrol_mast" type="cylinder" pos="0.04 0 0.42" size="0.035 0.20" material="amr_dark_mat" contype="0" conaffinity="0"/>
+      <geom name="patrol_head" type="box" pos="0.07 0 0.62" size="0.07 0.09 0.05" material="patrol_body_mat" contype="0" conaffinity="0"/>
+      <camera name="patrol_01" pos="0.16 0 0.62" xyaxes="0 -1 0 0.09 0 0.996" fovy="64"/>
+    </body>
+
+    <!-- Dynamic Spawnable Obstacles (mocap bodies parked at z=-5 when inactive) -->
+    <!-- Aisle-A Obstacles -->
+    <body name="obs_human_a" mocap="true" pos="6.8 7.8 -5.0">
+      <geom name="human_a_legs" type="cylinder" pos="0 0 0.42" size="0.18 0.42" material="worker_pants_mat"/>
+      <geom name="human_a_vest" type="box" pos="0 0 1.05" size="0.22 0.28 0.32" material="vest_mat"/>
+      <geom name="human_a_head" type="sphere" pos="0 0 1.54" size="0.15" material="helmet_mat"/>
+    </body>
+    <body name="obs_pallet_a" mocap="true" pos="6.8 7.8 -5.0">
+      <geom name="pallet_a_base" type="box" pos="0 0 0.45" size="0.45 0.65 0.45" material="pallet_mat"/>
+      <geom name="pallet_a_top"  type="box" pos="0 0.1 1.05" size="0.35 0.45 0.25" material="pallet_mat"/>
+    </body>
+    <body name="obs_cone_a" mocap="true" pos="6.8 7.8 -5.0">
+      <geom name="cone_a_1" type="cylinder" pos="0 -0.35 0.42" size="0.18 0.42" material="cone_mat"/>
+      <geom name="cone_a_2" type="cylinder" pos="0 0.35 0.42"  size="0.18 0.42" material="cone_mat"/>
+      <geom name="cone_a_bar" type="box" pos="0 0 0.65" size="0.06 0.65 0.12" material="cone_mat"/>
+    </body>
+
+    <!-- Aisle-B Obstacles -->
+    <body name="obs_human_b" mocap="true" pos="6.8 2.2 -5.0">
+      <geom name="human_b_legs" type="cylinder" pos="0 0 0.42" size="0.18 0.42" material="worker_pants_mat"/>
+      <geom name="human_b_vest" type="box" pos="0 0 1.05" size="0.22 0.28 0.32" material="vest_mat"/>
+      <geom name="human_b_head" type="sphere" pos="0 0 1.54" size="0.15" material="helmet_mat"/>
+    </body>
+    <body name="obs_pallet_b" mocap="true" pos="6.8 2.2 -5.0">
+      <geom name="pallet_b_base" type="box" pos="0 0 0.45" size="0.45 0.65 0.45" material="pallet_mat"/>
+      <geom name="pallet_b_top"  type="box" pos="0 0.1 1.05" size="0.35 0.45 0.25" material="pallet_mat"/>
+    </body>
+    <body name="obs_cone_b" mocap="true" pos="6.8 2.2 -5.0">
+      <geom name="cone_b_1" type="cylinder" pos="0 -0.35 0.42" size="0.18 0.42" material="cone_mat"/>
+      <geom name="cone_b_2" type="cylinder" pos="0 0.35 0.42"  size="0.18 0.42" material="cone_mat"/>
+      <geom name="cone_b_bar" type="box" pos="0 0 0.65" size="0.06 0.65 0.12" material="cone_mat"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <velocity name="amr_vx" joint="amr_x" kv="140"/>
+    <velocity name="amr_vy" joint="amr_y" kv="140"/>
+    <velocity name="amr_wz" joint="amr_yaw" kv="18"/>
+    <velocity name="patrol_vx" joint="patrol_x" kv="60"/>
+    <velocity name="patrol_vy" joint="patrol_y" kv="60"/>
+    <velocity name="patrol_wz" joint="patrol_yaw" kv="6"/>
+  </actuator>
+</mujoco>
