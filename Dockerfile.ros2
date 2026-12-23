@@ -2,33 +2,33 @@ FROM ros:jazzy-ros-base
 
 ENV DEBIAN_FRONTEND=noninteractive \
     MUJOCO_GL=osmesa \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pip \
     python3-venv \
     libosmesa6 \
     libgl1 \
+    libglx-mesa0 \
     libglib2.0-0 \
     ros-jazzy-geometry-msgs \
     ros-jazzy-nav-msgs \
     ros-jazzy-sensor-msgs \
     ros-jazzy-std-msgs \
     ros-jazzy-std-srvs \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv --system-site-packages /opt/venv
 
 WORKDIR /app
-COPY pyproject.toml ./
+COPY pyproject.toml README.md ./
 COPY proto ./proto
+COPY scripts ./scripts
 COPY src ./src
 COPY eval ./eval
 COPY tests ./tests
 
-RUN pip install --no-cache-dir --break-system-packages -e ".[dev]" \
-    && python3 -m grpc_tools.protoc \
-       -I proto \
-       --python_out=src/fleet_guard/gateway/generated \
-       --grpc_python_out=src/fleet_guard/gateway/generated \
-       proto/fleet_control.proto
+RUN /opt/venv/bin/pip install --no-cache-dir -e ".[dev]" \
+    && /opt/venv/bin/python scripts/compile_proto.py
 
-CMD ["bash", "-lc", "source /opt/ros/jazzy/setup.bash && python3 -m fleet_guard.safety_guard.ros2_node"]
+CMD ["bash", "-lc", "source /opt/ros/jazzy/setup.bash && /opt/venv/bin/python -m fleet_guard.safety_guard.ros2_node"]
